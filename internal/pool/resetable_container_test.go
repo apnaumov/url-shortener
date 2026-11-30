@@ -23,7 +23,7 @@ func TestNew(t *testing.T) {
 func TestPool_GetEmpty(t *testing.T) {
 	p := New[*item]()
 
-	// У пустого пула Get возвращает нулевое значение T (nil для указателя) и не паникует.
+	// У пустого пула Get возвращает нулевое значение T (nil для указателя)
 	if got := p.Get(); got != nil {
 		t.Fatalf("expected zero value from empty pool, got %+v", got)
 	}

@@ -16,13 +16,18 @@ type Pool[T Resetter] struct {
 }
 
 // New создаёт пустой Pool.
-func New[T Resetter]() *Pool[T] {
+func New[T Resetter](newFunc func() T) *Pool[T] {
+
+	if newFunc == nil {
+		newFunc = func() T {
+			var zero T
+			return zero
+		}
+	}
+
 	return &Pool[T]{
 		pool: sync.Pool{
-			New: func() any {
-				var zero T
-				return zero
-			},
+			New: func() any { return newFunc() },
 		},
 	}
 }

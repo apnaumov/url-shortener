@@ -15,13 +15,13 @@ func (i *item) Reset() {
 }
 
 func TestNew(t *testing.T) {
-	if p := New[*item](); p == nil {
+	if p := New[*item](nil); p == nil {
 		t.Fatal("New returned nil")
 	}
 }
 
 func TestPool_GetEmpty(t *testing.T) {
-	p := New[*item]()
+	p := New[*item](nil)
 
 	// У пустого пула Get возвращает нулевое значение T (nil для указателя)
 	if got := p.Get(); got != nil {
@@ -30,7 +30,7 @@ func TestPool_GetEmpty(t *testing.T) {
 }
 
 func TestPool_PutResetsObject(t *testing.T) {
-	p := New[*item]()
+	p := New[*item](nil)
 	it := &item{value: 42}
 
 	p.Put(it)
@@ -44,7 +44,7 @@ func TestPool_PutResetsObject(t *testing.T) {
 }
 
 func TestPool_GetAfterPut(t *testing.T) {
-	p := New[*item]()
+	p := New[*item](nil)
 	it := &item{value: 7}
 	p.Put(it)
 
@@ -60,5 +60,19 @@ func TestPool_GetAfterPut(t *testing.T) {
 		}
 	default:
 		t.Errorf("unexpected object returned: %+v", got)
+	}
+}
+
+func TestPool_GetWithCustomNewFunc(t *testing.T) {
+	p := New(func() *item { return &item{value: 2, resets: 3} })
+
+	it := p.Get()
+
+	if it.value != 2 {
+		t.Errorf("expected value is 2 but got %d", it.value)
+	}
+
+	if it.resets != 3 {
+		t.Errorf("expected resets is 3 but got %d", it.resets)
 	}
 }

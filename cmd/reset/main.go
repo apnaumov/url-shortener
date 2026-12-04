@@ -16,7 +16,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"text/template"
@@ -90,12 +89,7 @@ func main() {
 
 func run(root string) error {
 	var dirs []string
-	hiddenDirsPattern, err := regexp.Compile(`^\.`)
-	if err != nil {
-		return err
-	}
-
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -103,11 +97,12 @@ func run(root string) error {
 			return nil
 		}
 		// Скрытые папки
-		if find := hiddenDirsPattern.Find([]byte(d.Name())); find != nil {
-			return nil
+		// Корень не пропускаем: при root="." его имя тоже начинается с точки.
+		if path != root && strings.HasPrefix(d.Name(), ".") {
+			return fs.SkipDir
 		}
 		if d.Name() == "vendor" || d.Name() == "testdata" {
-			return nil
+			return fs.SkipDir
 		}
 		dirs = append(dirs, path)
 		return nil

@@ -31,7 +31,7 @@ var (
 Пример:
 
 ```bash
-go build -ldflags "-X main.buildVersion=v1.0.1 -X main.buildDate=2024-01-01 12:00 -X `main.buildCommit=$(git rev-parse --short HEAD)`"
+go build -ldflags "-X main.buildVersion=v1.0.1 -X main.buildDate=$(date +'%Y-%m-%dT%H:%M:%S') -X main.buildCommit=$(git rev-parse --short HEAD)"
 ```
 
 

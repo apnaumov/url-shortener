@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -68,7 +69,23 @@ func StartURLShortenerServer() error {
 	serverErr := make(chan error, 1)
 	go func() {
 		logger.Info("Starting server", zap.String("address", conf.ServerListenAddr))
-		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+
+		var err error
+		if conf.EnableHttps {
+			logger.Info("Need to enable https")
+			certPemFilePath := filepath.Join(os.TempDir(), "cert.pem")
+			keyPemFilePath := filepath.Join(os.TempDir(), "key.pem")
+			err = generatePemFiles(certPemFilePath, keyPemFilePath, conf.ServerListenAddr)
+			if err != nil {
+				serverErr <- err
+				return
+			}
+			err = srv.ListenAndServeTLS(certPemFilePath, keyPemFilePath)
+		} else {
+			err = srv.ListenAndServe()
+		}
+
+		if !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- err
 		}
 	}()

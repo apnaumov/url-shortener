@@ -71,7 +71,7 @@ func StartURLShortenerServer() error {
 		logger.Info("Starting server", zap.String("address", conf.ServerListenAddr))
 
 		var err error
-		if conf.EnableHttps {
+		if conf.EnableHTTPS {
 			logger.Info("Need to enable https")
 			certPemFilePath := filepath.Join(os.TempDir(), "cert.pem")
 			keyPemFilePath := filepath.Join(os.TempDir(), "key.pem")

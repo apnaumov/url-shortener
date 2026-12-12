@@ -34,7 +34,7 @@ type Config struct {
 	SecretKey                     []byte
 	PendingMessageProcessorParams PendingMessageProcessorConfig
 	AuditServiceParams            AuditServiceConfig
-	EnableHttps                   bool
+	EnableHTTPS                   bool
 }
 
 // InitConfig инициализирует настройки из аргументов командной строки и переменных окружения.
@@ -81,7 +81,7 @@ func setConfigFromArgs(config *Config) {
 	flag.Uint64Var(&config.PendingMessageProcessorParams.MaxParallelInsertsToQueue, "maxParallelInsertsToQueue", 20, "Maximum parallel inserts to message queue. Default: 20")
 	flag.StringVar(&config.AuditServiceParams.FilePath, "audit-file", "", "Path to audit file's logs")
 	flag.StringVar(&config.AuditServiceParams.URL, "audit-url", "", "URL to audit service's message receiver")
-	flag.BoolVar(&config.EnableHttps, "s", false, "Enable https.")
+	flag.BoolVar(&config.EnableHTTPS, "s", false, "Enable https.")
 	flag.Parse()
 
 	config.SecretKey = []byte(secretKey)
@@ -161,12 +161,12 @@ func setConfigFromEnv(config *Config) error {
 		config.AuditServiceParams.URL = auditURL
 	}
 
-	if enableHttpsString, found := os.LookupEnv("ENABLE_HTTPS"); found {
-		b, err := strconv.ParseBool(enableHttpsString)
+	if enableHTTPSString, found := os.LookupEnv("ENABLE_HTTPS"); found {
+		b, err := strconv.ParseBool(enableHTTPSString)
 		if err != nil {
 			return err
 		}
-		config.EnableHttps = b
+		config.EnableHTTPS = b
 	}
 
 	return nil

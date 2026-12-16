@@ -90,14 +90,14 @@ func StartURLShortenerServer() error {
 		}
 	}()
 
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
+	sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
+	defer stop()
 
 	select {
 	case err := <-serverErr:
 		return err
-	case sig := <-sigChan:
-		logger.Info("Received signal", zap.String("signal", sig.String()))
+	case <-sigCtx.Done():
+		logger.Info("Received signal", zap.String("signal", context.Cause(sigCtx).Error()))
 	}
 
 	shutdownCtx, shutdownRelease := context.WithTimeout(context.Background(), 10*time.Second)

@@ -1,0 +1,16 @@
+{
+  "server_address": ":8080",
+  "base_url": "http://localhost:8080",
+  "file_storage_path": "/tmp/short-url-db.json",
+  "log_directory": "./logs",
+  "database_dsn": "postgres://user:password@localhost:5432/shortener?sslmode=disable",
+  "secret_key": "change-me-to-a-random-secret",
+  "enable_https": false,
+  "tick_time": 10,
+  "buffer_size": 1024,
+  "max_batch_size": 512,
+  "worker_pool_size": 20,
+  "max_parallel_inserts_to_queue": 20,
+  "audit_file": "./audit.log",
+  "audit_url": "http://localhost:9000/audit"
+}

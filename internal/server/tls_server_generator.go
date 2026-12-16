@@ -114,7 +114,7 @@ func generatePemFiles(certificatePemPath string, keyPemPath string, listenAddr s
 		return err
 	}
 
-	if err = os.WriteFile(keyPemPath, privateKeyPEM.Bytes(), 0644); err != nil {
+	if err = os.WriteFile(keyPemPath, privateKeyPEM.Bytes(), 0600); err != nil {
 		return err
 	}
 

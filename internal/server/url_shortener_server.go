@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -68,19 +69,35 @@ func StartURLShortenerServer() error {
 	serverErr := make(chan error, 1)
 	go func() {
 		logger.Info("Starting server", zap.String("address", conf.ServerListenAddr))
-		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+
+		var err error
+		if conf.EnableHTTPS {
+			logger.Info("Need to enable https")
+			certPemFilePath := filepath.Join(os.TempDir(), "cert.pem")
+			keyPemFilePath := filepath.Join(os.TempDir(), "key.pem")
+			err = generatePemFiles(certPemFilePath, keyPemFilePath, conf.ServerListenAddr)
+			if err != nil {
+				serverErr <- err
+				return
+			}
+			err = srv.ListenAndServeTLS(certPemFilePath, keyPemFilePath)
+		} else {
+			err = srv.ListenAndServe()
+		}
+
+		if !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- err
 		}
 	}()
 
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
+	sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
+	defer stop()
 
 	select {
 	case err := <-serverErr:
 		return err
-	case sig := <-sigChan:
-		logger.Info("Received signal", zap.String("signal", sig.String()))
+	case <-sigCtx.Done():
+		logger.Info("Received signal", zap.String("signal", context.Cause(sigCtx).Error()))
 	}
 
 	shutdownCtx, shutdownRelease := context.WithTimeout(context.Background(), 10*time.Second)

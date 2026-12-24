@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -27,6 +28,10 @@ func (router *URLShortenerRouter) setAPIHandlers() {
 		r.Route("/user/urls", func(r chi.Router) {
 			r.Get("/", router.apiGetUserURLs)
 			r.Delete("/", router.apiDelUserURLs)
+		})
+
+		r.Route("/internal", func(r chi.Router) {
+			r.Get("/stats", router.apiGetInternalStats)
 		})
 	})
 }
@@ -205,6 +210,42 @@ func (router *URLShortenerRouter) apiPostURLBatch(w http.ResponseWriter, r *http
 	w.WriteHeader(status)
 
 	if err := json.NewEncoder(w).Encode(responseDataBatch); err != nil {
+		router.requestLogger.Error(err.Error())
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+}
+
+// apiGetInternalStats возвращает статистику количества сокращенных URL и количесвто пользователей.
+// Если IP, указанный в заголовке X-Real-IP, не соответствует доверенной сети, указанной в конфигурации в поле "TrustedSubnet", то возвращается 403
+func (router *URLShortenerRouter) apiGetInternalStats(w http.ResponseWriter, r *http.Request) {
+	if !router.trustedPrefix.IsValid() {
+		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+		return
+	}
+
+	userIP, err := netip.ParseAddr(r.Header.Get("X-Real-IP"))
+
+	if err != nil || !router.trustedPrefix.Contains(userIP) {
+		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+		return
+	}
+
+	// Проверки все прошли, можем отдавать статистику
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	stats, err := router.service.GetStats(ctx)
+
+	if err != nil {
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+
+	if err := json.NewEncoder(w).Encode(stats); err != nil {
 		router.requestLogger.Error(err.Error())
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return

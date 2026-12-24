@@ -60,3 +60,9 @@ type AuditServiceMessage struct {
 	UserID      string `json:"user_id"`
 	OriginalURL string `json:"url"`
 }
+
+// Stats - статистика сервиса
+type Stats struct {
+	URLsCount  uint64 `json:"urls"`
+	UsersCount uint64 `json:"users"`
+}

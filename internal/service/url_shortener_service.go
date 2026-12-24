@@ -178,6 +178,11 @@ func (shortenerService *URLShortenerService) SetFullURLBatch(ctx context.Context
 	return responseDataBatch, collisionErr
 }
 
+// GetStats возвращает статистику по сокращенным URL.
+func (shortenerService *URLShortenerService) GetStats(ctx context.Context) (model.Stats, error) {
+	return shortenerService.shortenerURLs.GetStats(ctx)
+}
+
 // generateShortKey генерирует случайный ключ из 6 букв и цифр.
 func generateShortKey() string {
 	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"

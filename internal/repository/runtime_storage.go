@@ -203,6 +203,23 @@ func (storage *RuntimeStorage) CreateNewUser(ctx context.Context) (uint64, error
 	return userID, nil
 }
 
+// GetStats возвращает количество сокращённых URL и пользователей, которым они принадлежат.
+func (storage *RuntimeStorage) GetStats(ctx context.Context) (model.Stats, error) {
+	if ctx.Err() != nil {
+		return model.Stats{}, ctx.Err()
+	}
+
+	var urlsCount uint64
+	users := make(map[uint64]struct{})
+
+	storage.container.Range(func(_ string, v model.RequestURLData) {
+		urlsCount++
+		users[v.UserID] = struct{}{}
+	})
+
+	return model.Stats{URLsCount: urlsCount, UsersCount: uint64(len(users))}, nil
+}
+
 // loadFromFile загружает данные из файла хранилища (файл создаётся, если его нет).
 func (storage *RuntimeStorage) loadFromFile() error {
 	file, err := os.OpenFile(storage.fileStoragePath, os.O_RDONLY|os.O_CREATE, 0666)

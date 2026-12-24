@@ -13,4 +13,5 @@ const (
 	// short url уникален, поэтому достаточно по нему искать
 	setDeletedURL          = "UPDATE shortener_urls SET is_deleted = true WHERE short_url IN (%s)"
 	getURLRecordsForDelete = "SELECT user_id, is_deleted FROM shortener_urls WHERE short_url IN (%s)"
+	getStats               = "SELECT COUNT(*) records_count, COUNT(DISTINCT user_id) users_count FROM public.shortener_urls;"
 )

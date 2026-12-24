@@ -37,6 +37,7 @@ type Config struct {
 	PendingMessageProcessorParams PendingMessageProcessorConfig
 	AuditServiceParams            AuditServiceConfig
 	EnableHTTPS                   bool
+	TrustedSubnet                 string
 }
 
 // Ключи viper совпадают с именами полей JSON-файла конфигурации.
@@ -55,6 +56,7 @@ const (
 	keyMaxParallelInsert = "max_parallel_inserts_to_queue"
 	keyAuditFile         = "audit_file"
 	keyAuditURL          = "audit_url"
+	keyTrustedSubnet     = "trusted_subnet"
 )
 
 // flagBindings связывает флаги командной строки, переменные окружения и ключи viper.
@@ -68,6 +70,7 @@ var flagBindings = []struct {
 	{"d", "DATABASE_DSN", keyDatabaseDSN},
 	{"k", "SHORTENER_SECRET_KEY", keySecretKey},
 	{"s", "ENABLE_HTTPS", keyEnableHTTPS},
+	{"t", "TRUSTED_SUBNET", keyTrustedSubnet},
 	{"tick", "SHORTENER_TICK_TIME", keyTickTime},
 	{"bufferSize", "SHORTENER_BUFFER_SIZE", keyBufferSize},
 	{"maxBatchSize", "SHORTENER_MAX_BATCH_SIZE", keyMaxBatchSize},
@@ -173,6 +176,7 @@ func registerFlags() *string {
 	flag.String("audit-file", "", "Path to audit file's logs")
 	flag.String("audit-url", "", "URL to audit service's message receiver")
 	flag.Bool("s", false, "Enable https.")
+	flag.String("t", "", "Trusted subnet for stats.")
 
 	path := new(string)
 	flag.StringVar(path, "c", "", "Path to JSON config file")
@@ -200,6 +204,7 @@ func buildConfig(v *viper.Viper) (Config, error) {
 		LogDirectory:       v.GetString(keyLogDirectory),
 		DBConnectionString: v.GetString(keyDatabaseDSN),
 		SecretKey:          []byte(v.GetString(keySecretKey)),
+		TrustedSubnet:      v.GetString(keyTrustedSubnet),
 		PendingMessageProcessorParams: PendingMessageProcessorConfig{
 			TickTime:                  u64(keyTickTime),
 			BufferSize:                u64(keyBufferSize),

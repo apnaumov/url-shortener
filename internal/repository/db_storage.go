@@ -327,6 +327,20 @@ func (storage *DBStorage) CreateNewUser(ctx context.Context) (uint64, error) {
 	return userID, nil
 }
 
+// GetStats возвращает статистику по сокращенным URL.
+func (storage *DBStorage) GetStats(ctx context.Context) (model.Stats, error) {
+	var stats model.Stats
+
+	row := storage.db.QueryRowContext(ctx, getStats)
+
+	err := row.Scan(&stats.URLsCount, &stats.UsersCount)
+	if err != nil {
+		return model.Stats{}, err
+	}
+
+	return stats, nil
+}
+
 // runMigrations применяет встроенные SQL-миграции к БД.
 func runMigrations(connStr string) error {
 	db, err := sql.Open("pgx", connStr)

@@ -299,3 +299,63 @@ func TestApiAuditShorten(t *testing.T) {
 	messages = readAuditMessages(t, auditPath, 2)
 	assert.Equal(t, "https://api-audit2.example.com", messages[1].OriginalURL)
 }
+
+func TestApiGetInternalStats(t *testing.T) {
+	const trustedSubnet = "192.168.0.0/24"
+
+	tests := []struct {
+		name          string
+		trustedSubnet string
+		realIP        string
+		wantCode      int
+	}{
+		{name: "no subnet, empty IP", trustedSubnet: "", realIP: "", wantCode: http.StatusForbidden},
+		{name: "no subnet, IP 192.168.0.2", trustedSubnet: "", realIP: "192.168.0.2", wantCode: http.StatusForbidden},
+		{name: "no subnet, IP 192.168.1.2", trustedSubnet: "", realIP: "192.168.1.2", wantCode: http.StatusForbidden},
+		{name: "subnet, empty IP", trustedSubnet: trustedSubnet, realIP: "", wantCode: http.StatusForbidden},
+		{name: "subnet, IP inside", trustedSubnet: trustedSubnet, realIP: "192.168.0.2", wantCode: http.StatusOK},
+		{name: "subnet, IP outside", trustedSubnet: trustedSubnet, realIP: "192.168.1.2", wantCode: http.StatusForbidden},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			ts := setUpServerWithParams(t, test.trustedSubnet, config.AuditServiceConfig{})
+			ts.Start()
+			defer ts.Close()
+
+			// клиент не хранит куки, поэтому каждый запрос создаёт URL от нового пользователя
+			for _, body := range []string{`{"URL": "https://stats1.example.com"}`, `{"URL": "https://stats2.example.com"}`} {
+				req, err := http.NewRequest(http.MethodPost, ts.URL+"/api/shorten", strings.NewReader(body))
+				require.NoError(t, err)
+				req.Header.Set("Content-Type", "application/json")
+
+				resp, err := ts.Client().Do(req)
+				require.NoError(t, err)
+				require.NoError(t, resp.Body.Close())
+				require.Equal(t, http.StatusCreated, resp.StatusCode)
+			}
+
+			req, err := http.NewRequest(http.MethodGet, ts.URL+"/api/internal/stats", nil)
+			require.NoError(t, err)
+			if test.realIP != "" {
+				req.Header.Set("X-Real-IP", test.realIP)
+			}
+
+			resp, err := ts.Client().Do(req)
+			require.NoError(t, err)
+			defer resp.Body.Close()
+
+			assert.Equal(t, test.wantCode, resp.StatusCode)
+
+			body, err := io.ReadAll(resp.Body)
+			require.NoError(t, err)
+
+			if test.wantCode == http.StatusOK {
+				assert.JSONEq(t, `{"urls": 2, "users": 2}`, string(body))
+				assert.Equal(t, "application/json", resp.Header.Get("Content-Type"))
+			} else {
+				assert.Equal(t, http.StatusText(test.wantCode)+"\n", string(body))
+			}
+		})
+	}
+}

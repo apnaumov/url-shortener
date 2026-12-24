@@ -29,6 +29,11 @@ func setUpServer(t *testing.T) *httptest.Server {
 
 func setUpServerWithAudit(t *testing.T, auditConf config.AuditServiceConfig) *httptest.Server {
 	t.Helper()
+	return setUpServerWithParams(t, "", auditConf)
+}
+
+func setUpServerWithParams(t *testing.T, trustedSubnet string, auditConf config.AuditServiceConfig) *httptest.Server {
+	t.Helper()
 	// получение URL и последующая настройка
 	ts := httptest.NewUnstartedServer(nil)
 
@@ -46,7 +51,7 @@ func setUpServerWithAudit(t *testing.T, auditConf config.AuditServiceConfig) *ht
 
 	require.NoError(t, err)
 
-	router, err := NewURLShortenerRouter("http://"+ts.Listener.Addr().String(), []byte("mysupersecretkey"), storage, auditConf)
+	router, err := NewURLShortenerRouter("http://"+ts.Listener.Addr().String(), []byte("mysupersecretkey"), storage, trustedSubnet, auditConf)
 	require.NoError(t, err)
 	ts.Config.Handler = router.Mux
 	t.Cleanup(router.OnShutdown)

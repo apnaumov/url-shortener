@@ -21,6 +21,7 @@ type URLStorage interface {
 	CreateNewUser(ctx context.Context) (uint64, error)
 	OnServerShutdown() error
 	Ping(ctx context.Context) error
+	GetStats(ctx context.Context) (model.Stats, error)
 }
 
 // UnacceptedURLRecords — записи, не сохранённые из-за коллизии короткого ключа.

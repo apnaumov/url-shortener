@@ -4,8 +4,10 @@ package handler
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -25,12 +27,13 @@ type URLShortenerRouter struct {
 	jwtClient     *jwtClient
 	requestLogger *zap.Logger
 	auditService  *service.AuditService
+	trustedPrefix netip.Prefix
 }
 
 // NewURLShortenerRouter создаёт роутер, инициализирует сервисы и регистрирует
 // мидлвари и маршруты. Сервис аудита опционален: при ошибке его инициализации
 // пишется предупреждение, а аудит отключается.
-func NewURLShortenerRouter(URLBaseAddr string, authKey []byte, URLStorage repository.URLStorage, auditConf config.AuditServiceConfig) (*URLShortenerRouter, error) {
+func NewURLShortenerRouter(URLBaseAddr string, authKey []byte, URLStorage repository.URLStorage, trustedSubnet string, auditConf config.AuditServiceConfig) (*URLShortenerRouter, error) {
 	URLShortenerRouter := &URLShortenerRouter{}
 	URLShortenerRouter.Mux = chi.NewRouter()
 
@@ -46,6 +49,14 @@ func NewURLShortenerRouter(URLBaseAddr string, authKey []byte, URLStorage reposi
 
 	if err != nil {
 		return nil, err
+	}
+
+	if len(trustedSubnet) != 0 {
+		prefix, err := netip.ParsePrefix(trustedSubnet)
+		if err != nil {
+			return nil, fmt.Errorf("can't parse prefix from trustedSubnet's configuration field. Error: %w", err)
+		}
+		URLShortenerRouter.trustedPrefix = prefix
 	}
 
 	audit, err := service.NewAuditService(auditConf, func(err error) {

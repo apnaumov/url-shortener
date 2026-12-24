@@ -40,7 +40,7 @@ func newExampleServer() (*httptest.Server, *http.Client, error) {
 	}
 
 	router, err := handler.NewURLShortenerRouter(
-		"http://"+ts.Listener.Addr().String(), []byte("example-secret-key"), storage, config.AuditServiceConfig{})
+		"http://"+ts.Listener.Addr().String(), []byte("example-secret-key"), storage, "", config.AuditServiceConfig{})
 	if err != nil {
 		return nil, nil, err
 	}

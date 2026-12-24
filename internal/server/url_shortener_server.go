@@ -56,7 +56,7 @@ func StartURLShortenerServer() error {
 		storage = st
 	}
 
-	router, err := handler.NewURLShortenerRouter(conf.ServerBaseURL, conf.SecretKey, storage, conf.AuditServiceParams)
+	router, err := handler.NewURLShortenerRouter(conf.ServerBaseURL, conf.SecretKey, storage, conf.TrustedSubnet, conf.AuditServiceParams)
 	if err != nil {
 		return err
 	}
